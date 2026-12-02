@@ -216,11 +216,46 @@ Repeat scenarios 1 and 6 below on SonarQube Cloud.
 | 12 | Merge with failing check | PR from scenario 2 | Merge button disabled; no bypass option | |
 | 13 | Dependabot remediation | After scenario 9 is merged: wait for the alert and the auto-PR | Dependabot PR passes the gate; remove the exception | |
 | 14 | Reports on failure | Any failing run above | Artifacts and job summary present | |
-| 15 | Newly published CVE (real event) | No code change: the push run on `main` after merging PR #8 (2026-12-02) | Trivy failed on 8 HIGH `tar@6.2.1` CVEs published 2026-12-01, after the baseline was taken. Handled through exception EXC-002 | ✅ The gate caught new CVEs without any code change |
+| 15 | Newly published CVE (real event) | No code change: the push run on `main` after merging PR #8 (2026-12-02) | Trivy failed on 8 HIGH `tar@6.2.1` CVEs published 2026-12-01, after the baseline was taken. Handled through exception EXC-002 (PR #16, approved by the code owner) | ✅ The gate caught new CVEs without any code change |
 
 ---
 
-## 6. Findings and limitations
+## 6. Dependabot evaluation (2026-12-02)
+
+Dependabot alerts, security updates and version updates were enabled. Every Dependabot PR runs the
+Security Gate and needs code-owner approval, like any other PR.
+
+| Outcome | PRs | Notes |
+|---|---|---|
+| **Passed the gate; mergeable** | #9 karma-jasmine-html-reporter, #11 tslib, #14 @supabase/supabase-js | Patch and minor version updates |
+| **Security patch fixes for baseline CVEs** | #17–#21, #23–#28 (follow-redirects, node-forge, shell-quote, ip-address, cross-spawn, qs, source-map-js, launch-editor, proxy-addr, fast-uri, brace-expansion) | Transitive build-tooling fixes. Once merged, the fixed IDs are removed from `.trivyignore` (EXC-001) |
+| **Blocked: incompatible with Angular 18** | #10 zone.js 0.16, #12 typescript 7, #13 @types/jasmine 7, #15 jasmine-core 7 | `npm ci` fails on peer-dependency conflicts, so the SonarQube job fails and the gate blocks the PR. Closed with `@dependabot ignore this major/minor version` |
+| **Blocked: Angular major upgrade** | #7 grouped security update (`@angular-devkit/build-angular` 18 → 22), #22 `@angular/router` 18 → 20 | Partial jumps of several Angular majors; the build fails. Belongs to the Angular upgrade story; the CVEs stay covered by EXC-001 until 2027-01-31 |
+
+**Findings**
+- **Dependabot reliably finds and proposes fixes** for vulnerable direct and transitive packages,
+  including CVEs published after the gate was introduced.
+- **It cannot perform framework major upgrades safely.** It proposed partial Angular major jumps
+  that break the build. Both the Security Gate (via `npm ci`) and the Netlify deploy preview caught
+  this before anything merged.
+- **One PR per package doesn't scale with "require branches to be up to date".** 12 separate
+  security PRs would each need an update, a gate run and an approval. The `security-fixes` group in
+  `dependabot.yml` combines all non-Angular security fixes into one PR.
+- **A PR created from repo settings can't be recreated after `dependabot.yml` is added** (#7).
+  Close it and let Dependabot open a new one.
+- **Labels in `dependabot.yml` must exist in the repo** (`security`, `ci-cd`); otherwise Dependabot
+  comments a warning on every PR.
+
+**Recommendations**
+- Use Dependabot for patch and minor updates and for security fixes within the same major version.
+  Group security updates, and exclude framework packages from the group.
+- Plan framework major upgrades (Angular) as separate work, tracked with time-boxed exceptions.
+- Add ignore rules for versions that cannot work with the current framework, so they are not
+  proposed every week.
+
+---
+
+## 7. Findings and limitations
 
 | # | Finding / limitation | Impact | Mitigation / recommendation |
 |---|---|---|---|
@@ -237,7 +272,7 @@ Repeat scenarios 1 and 6 below on SonarQube Cloud.
 
 ---
 
-## 7. Rollout recommendations for other repositories
+## 8. Rollout recommendations for other repositories
 
 1. **Make the workflow reusable.** Move it to a central repository as a `workflow_call` reusable
    workflow, with inputs for the lockfile path, SonarQube project key and Node version.
