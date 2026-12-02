@@ -1,0 +1,236 @@
+# =============================================================================
+# Security Gate — automated security quality gate for mortgage-poc
+#
+#   trivy      : scans direct + transitive npm dependencies (package-lock.json)
+#                and FAILS on HIGH / CRITICAL vulnerabilities
+#   sonarqube  : SonarQube Cloud static analysis of the Angular / TypeScript
+#                code, enforced through the project's quality gate
+#   security-gate : single aggregate status check required by branch protection
+#
+# Design notes
+#   * SonarQube Cloud needs the SONAR_TOKEN secret (Actions secret AND
+#     Dependabot secret). Fork PRs get no secrets, so the SonarQube job fails
+#     for them; the gate fails closed.
+#   * Automatic Analysis must be DISABLED in SonarQube Cloud (CI-based analysis).
+#   * Reports are uploaded with `if: always()` so they remain available when
+#     the gate fails.
+#   * Every scanner error fails the job, i.e. the gate fails CLOSED.
+#   * Third-party actions are pinned to full commit SHAs.
+# =============================================================================
+name: Security Gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 3 * * *'   # nightly: new CVEs are published without code changes
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TRIVY_VERSION: v0.77.0
+
+jobs:
+  # ---------------------------------------------------------------------------
+  trivy:
+    name: Dependency scan (Trivy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write          # upload SARIF to the Security tab
+    env:
+      TRIVY_INCLUDE_DEV_DEPS: 'true'  # build tooling is part of the supply chain
+      TRIVY_SKIP_VERSION_CHECK: 'true'
+      # Uncomment if ghcr.io rate-limits the vulnerability DB download:
+      # TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Prepare report directory
+        run: mkdir -p trivy-reports
+
+      - name: Full report (all severities, JSON)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          skip-dirs: .cache,node_modules
+          trivyignores: .trivyignore
+          format: json
+          output: trivy-reports/trivy-report.json
+          exit-code: '0'
+
+      - name: Full report (all severities, table)
+        if: always()
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          skip-setup-trivy: true
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          skip-dirs: .cache,node_modules
+          trivyignores: .trivyignore
+          format: table
+          output: trivy-reports/trivy-report.txt
+          exit-code: '0'
+
+      - name: SARIF report (GitHub Security tab)
+        if: always()
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          skip-setup-trivy: true
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          skip-dirs: .cache,node_modules
+          trivyignores: .trivyignore
+          format: sarif
+          output: trivy-reports/trivy.sarif
+          exit-code: '0'
+
+      - name: Job summary
+        if: always()
+        run: |
+          {
+            echo "## Trivy dependency scan"
+            echo "Lockfile: \`package-lock.json\` (direct + transitive, dev dependencies included)."
+            echo "Approved exceptions in \`.trivyignore\` are excluded."
+            echo
+            if [ ! -s trivy-reports/trivy-report.json ]; then
+              echo "**No report produced: the scanner failed. See the job log.**"
+              exit 0
+            fi
+            echo "| Severity | Count |"
+            echo "|---|---|"
+            jq -r '[.Results[]?.Vulnerabilities[]?.Severity] | group_by(.) | map("| \(.[0]) | \(length) |") | .[]' trivy-reports/trivy-report.json
+            echo
+            echo "### HIGH / CRITICAL findings (these block the merge)"
+            echo "| Severity | Package | Installed | Fixed in | Vulnerability | Title |"
+            echo "|---|---|---|---|---|---|"
+            jq -r '.Results[]?.Vulnerabilities[]? | select(.Severity=="HIGH" or .Severity=="CRITICAL")
+                   | "| \(.Severity) | \(.PkgName) | \(.InstalledVersion) | \(.FixedVersion // "no fix yet") | [\(.VulnerabilityID)](\(.PrimaryURL // "")) | \((.Title // "") | gsub("\\|"; "/")) |"' \
+               trivy-reports/trivy-report.json | sort -u
+            echo
+            echo "_Full reports (JSON, table, SARIF) are in the \`trivy-reports\` workflow artifact._"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload SARIF to code scanning
+        if: always() && hashFiles('trivy-reports/trivy.sarif') != ''
+        continue-on-error: true        # read-only token on fork PRs
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy-reports/trivy.sarif
+          category: trivy-npm-dependencies
+
+      - name: Upload Trivy reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-reports
+          path: trivy-reports/
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: ENFORCE — fail on HIGH / CRITICAL vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          skip-setup-trivy: true
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          skip-dirs: .cache,node_modules
+          trivyignores: .trivyignore
+          severity: HIGH,CRITICAL
+          format: table
+          exit-code: '1'
+
+  # ---------------------------------------------------------------------------
+  sonarqube:
+    name: Code scan (SonarQube)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SONAR_HOST_URL: https://sonarcloud.io
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - name: Check SonarQube Cloud token
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::error::SONAR_TOKEN secret is not available. Add it under Settings > Secrets and variables > Actions (and > Dependabot). Fork PRs never receive secrets."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies (type information for the analyzer)
+        run: npm ci --ignore-scripts
+
+      - name: SonarQube Cloud analysis + wait for quality gate
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        with:
+          args: >
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300
+
+      - name: Export SonarQube results
+        if: always()
+        env:
+          SONAR_PR: ${{ github.event.pull_request.number }}
+          SONAR_BRANCH: ${{ github.ref_name }}
+        run: bash .github/scripts/sonar-report.sh
+
+      - name: Upload SonarQube reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sonarqube-reports
+          path: sonar-reports/
+          retention-days: 30
+          if-no-files-found: warn
+
+  # ---------------------------------------------------------------------------
+  security-gate:
+    name: Security Gate
+    if: always()          # MUST run even when a scanner fails; a skipped job counts as passing
+    needs: [trivy, sonarqube]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Evaluate scanner results
+        env:
+          TRIVY_RESULT: ${{ needs.trivy.result }}
+          SONAR_RESULT: ${{ needs.sonarqube.result }}
+        run: |
+          {
+            echo "## Security Gate"
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Dependency scan (Trivy) | \`$TRIVY_RESULT\` |"
+            echo "| Code scan (SonarQube) | \`$SONAR_RESULT\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$TRIVY_RESULT" != "success" ] || [ "$SONAR_RESULT" != "success" ]; then
+            echo "::error::Security Gate FAILED (trivy=$TRIVY_RESULT, sonarqube=$SONAR_RESULT). Download the report artifacts from this run for details."
+            exit 1
+          fi
+          echo "Security Gate PASSED"

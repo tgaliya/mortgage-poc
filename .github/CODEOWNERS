@@ -1,0 +1,13 @@
+# Security-sensitive files: changes require approval from the security approver.
+# Enforced by the branch ruleset on main ("Require review from Code Owners").
+
+# Security exceptions (approved vulnerability waivers)
+/.trivyignore                @kashyapprajapat
+
+# Security gate configuration
+/.github/                    @kashyapprajapat
+/sonar-project.properties    @kashyapprajapat
+
+# Dependency changes
+/package.json                @kashyapprajapat
+/package-lock.json           @kashyapprajapat
