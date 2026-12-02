@@ -60,6 +60,8 @@ jobs:
 
       - name: Full report (all severities, JSON)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_SHOW_SUPPRESSED: 'true'   # approved exceptions listed under ExperimentalModifiedFindings
         with:
           version: ${{ env.TRIVY_VERSION }}
           scan-type: fs
@@ -74,6 +76,8 @@ jobs:
       - name: Full report (all severities, table)
         if: always()
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_SHOW_SUPPRESSED: 'true'   # adds a "Suppressed Vulnerabilities" table
         with:
           skip-setup-trivy: true
           scan-type: fs
@@ -105,7 +109,7 @@ jobs:
           {
             echo "## Trivy dependency scan"
             echo "Lockfile: \`package-lock.json\` (direct + transitive, dev dependencies included)."
-            echo "Approved exceptions in \`.trivyignore\` are excluded."
+            echo "Approved exceptions in \`.trivyignore\` do not block the merge; they are listed at the end."
             echo
             if [ ! -s trivy-reports/trivy-report.json ]; then
               echo "**No report produced: the scanner failed. See the job log.**"
@@ -121,6 +125,23 @@ jobs:
             jq -r '.Results[]?.Vulnerabilities[]? | select(.Severity=="HIGH" or .Severity=="CRITICAL")
                    | "| \(.Severity) | \(.PkgName) | \(.InstalledVersion) | \(.FixedVersion // "no fix yet") | [\(.VulnerabilityID)](\(.PrimaryURL // "")) | \((.Title // "") | gsub("\\|"; "/")) |"' \
                trivy-reports/trivy-report.json | sort -u
+            echo
+            # Accepted risk: findings suppressed by approved exceptions, with exception ID and expiry
+            exceptions=$(awk '/^# EXC-[0-9]+/ {exc=$2} /^[A-Za-z0-9-]+ exp:/ {split($2,d,":"); printf "%s\t%s\t%s\n", $1, exc, d[2]}' .trivyignore \
+              | jq -R -s 'split("\n") | map(select(length>0) | split("\t") | {(.[0]): {exc: .[1], exp: .[2]}}) | add // {}')
+            echo "### Accepted risk: findings suppressed by approved exceptions"
+            jq -r '[.Results[]?.ExperimentalModifiedFindings[]? | select(.Type=="vulnerability") | .Finding.Severity]
+                   | "Total: \(length) (" + (group_by(.) | map("\(.[0]) \(length)") | join(", ")) + ")"' trivy-reports/trivy-report.json
+            echo
+            echo "<details><summary>Show suppressed findings</summary>"
+            echo
+            echo "| Severity | Package | Installed | Fixed in | Vulnerability | Exception | Expires |"
+            echo "|---|---|---|---|---|---|---|"
+            jq -r --argjson ex "$exceptions" '.Results[]?.ExperimentalModifiedFindings[]? | select(.Type=="vulnerability") | .Finding as $f
+                   | "| \($f.Severity) | \($f.PkgName) | \($f.InstalledVersion) | \($f.FixedVersion // "no fix yet") | [\($f.VulnerabilityID)](\($f.PrimaryURL // "")) | \($ex[$f.VulnerabilityID].exc // "-") | \($ex[$f.VulnerabilityID].exp // "-") |"' \
+               trivy-reports/trivy-report.json | sort -u
+            echo
+            echo "</details>"
             echo
             echo "_Full reports (JSON, table, SARIF) are in the \`trivy-reports\` workflow artifact._"
           } >> "$GITHUB_STEP_SUMMARY"

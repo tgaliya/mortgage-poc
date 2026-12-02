@@ -130,10 +130,14 @@ Every workflow run, **including failed ones**, has:
 1. **Job summary.** Open the run page and scroll down.
    - Trivy: severity counts, plus a table of blocking findings with *Severity, Package, Installed,
      Fixed in, Vulnerability ID (linked), Title*.
+   - Trivy **accepted risk**: every finding suppressed by `.trivyignore`, with severity, package,
+     fixed version, **exception ID and expiry date** (collapsible section). Approved exceptions stay
+     visible in every run instead of disappearing from the reports.
    - SonarQube: gate status, each condition's actual value and threshold, plus security findings
      with file and line.
 2. **Artifacts**, kept for 30 days:
-   - `trivy-reports`: `trivy-report.json`, `trivy-report.txt`, `trivy.sarif`
+   - `trivy-reports`: `trivy-report.json` (suppressed findings under `ExperimentalModifiedFindings`),
+     `trivy-report.txt` (includes a "Suppressed Vulnerabilities" table), `trivy.sarif` (open findings only)
    - `sonarqube-reports`: `quality-gate.json`, `security-issues.json`, `all-issues.json`,
      `security-hotspots.json`, `measures.json`
 3. **Security tab → Code scanning.** Trivy findings as alerts, filterable by severity and package.
