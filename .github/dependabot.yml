@@ -2,6 +2,10 @@
 #   * Security updates: enabled in repo settings (Advanced Security); Dependabot
 #     opens PRs for vulnerable packages automatically. Those PRs run the
 #     Security Gate like any other PR.
+#   * Security updates are GROUPED into one PR (group `security-fixes`), so a
+#     batch of fixes needs one Security Gate run and one approval instead of
+#     one per package. Angular packages are excluded from the group: their
+#     fixes need a planned `ng update` major upgrade and would break the group.
 #   * Version updates: configured below to keep dependencies current.
 version: 2
 updates:
@@ -16,6 +20,12 @@ updates:
       prefix: deps
       prefix-development: deps-dev
     groups:
+      # Security updates: one combined PR for all non-Angular fixes
+      security-fixes:
+        applies-to: security-updates
+        patterns: ['*']
+        exclude-patterns: ['@angular/*', '@angular-devkit/*']
+      # Version updates (applies-to defaults to version-updates)
       angular:
         patterns: ['@angular/*', '@angular-devkit/*']
         update-types: [minor, patch]
