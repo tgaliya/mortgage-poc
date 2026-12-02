@@ -227,8 +227,8 @@ Security Gate and needs code-owner approval, like any other PR.
 
 | Outcome | PRs | Notes |
 |---|---|---|
-| **Passed the gate; mergeable** | #9 karma-jasmine-html-reporter, #11 tslib, #14 @supabase/supabase-js | Patch and minor version updates |
-| **Security patch fixes for baseline CVEs** | #17–#21, #23–#28 (follow-redirects, node-forge, shell-quote, ip-address, cross-spawn, qs, source-map-js, launch-editor, proxy-addr, fast-uri, brace-expansion) | Transitive build-tooling fixes. Once merged, the fixed IDs are removed from `.trivyignore` (EXC-001) |
+| **Passed the gate; merged** | #9 karma-jasmine-html-reporter, #11 tslib, #14 @supabase/supabase-js | Patch and minor version updates, each approved by the code owner |
+| **Security patch fixes for baseline CVEs** | #17–#21, #23–#28 (follow-redirects, node-forge, shell-quote, ip-address, cross-spawn, qs, source-map-js, launch-editor, proxy-addr, fast-uri, brace-expansion) | All passed the gate. They were closed to switch to grouped updates; Dependabot then treated those versions as skipped. The same fixes were applied in one remediation PR (see below) |
 | **Blocked: incompatible with Angular 18** | #10 zone.js 0.16, #12 typescript 7, #13 @types/jasmine 7, #15 jasmine-core 7 | `npm ci` fails on peer-dependency conflicts, so the SonarQube job fails and the gate blocks the PR. Closed with `@dependabot ignore this major/minor version` |
 | **Blocked: Angular major upgrade** | #7 grouped security update (`@angular-devkit/build-angular` 18 → 22), #22 `@angular/router` 18 → 20 | Partial jumps of several Angular majors; the build fails. Belongs to the Angular upgrade story; the CVEs stay covered by EXC-001 until 2027-01-31 |
 
@@ -245,6 +245,28 @@ Security Gate and needs code-owner approval, like any other PR.
   Close it and let Dependabot open a new one.
 - **Labels in `dependabot.yml` must exist in the repo** (`security`, `ci-cd`); otherwise Dependabot
   comments a warning on every PR.
+- **Closing a Dependabot PR makes Dependabot skip that version** ("OK, I won't notify you again
+  about this release"). Closing the individual security PRs to switch to grouping meant the grouped
+  PR was never created for those fixes. When introducing grouping, leave existing PRs open (or merge
+  them) instead of closing them.
+
+**Remediation applied (2026-12-02)**
+
+The non-breaking fixes were applied in one PR with `npm audit fix --package-lock-only` (no
+`--force`, no `package.json` changes, no Angular packages touched), and verified with `npm ci` and
+`ng build`:
+
+| Package | Before → after |
+|---|---|
+| shell-quote | 1.10.0 → 1.12.0 (CRITICAL fixed) |
+| cross-spawn | 7.0.6 → 7.1.2 (CRITICAL fixed) |
+| proxy-addr | 2.0.7 → 2.0.8 (CRITICAL fixed) |
+| node-forge | 1.4.0 → 1.4.4 |
+| follow-redirects | 1.16.0 → 1.16.3 |
+| body-parser, brace-expansion, engine.io, fast-uri, http-proxy-middleware, ip-address, launch-editor, qs, socket.io-adapter, source-map-js, ws | patch updates |
+
+Result: **20 vulnerability IDs (3 CRITICAL) were removed from `.trivyignore`**, so EXC-001 went from
+62 to 42 IDs. The remaining IDs need the Angular major upgrade.
 
 **Recommendations**
 - Use Dependabot for patch and minor updates and for security fixes within the same major version.
