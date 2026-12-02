@@ -226,7 +226,8 @@ jobs:
     timeout-minutes: 20
     env:
       SONAR_HOST_URL: https://sonarcloud.io
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      # QA-05 (DO NOT MERGE): read the token from a secret that does not exist
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN_QA_DOES_NOT_EXIST }}
     steps:
       - name: Check SonarQube Cloud token
         run: |
