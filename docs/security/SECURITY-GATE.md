@@ -216,6 +216,7 @@ Repeat scenarios 1 and 6 below on SonarQube Cloud.
 | 12 | Merge with failing check | PR from scenario 2 | Merge button disabled; no bypass option | |
 | 13 | Dependabot remediation | After scenario 9 is merged: wait for the alert and the auto-PR | Dependabot PR passes the gate; remove the exception | |
 | 14 | Reports on failure | Any failing run above | Artifacts and job summary present | |
+| 15 | Newly published CVE (real event) | No code change: the push run on `main` after merging PR #8 (2026-12-02) | Trivy failed on 8 HIGH `tar@6.2.1` CVEs published 2026-12-01, after the baseline was taken. Handled through exception EXC-002 | ✅ The gate caught new CVEs without any code change |
 
 ---
 
