@@ -8,9 +8,8 @@
 #   security-gate : single aggregate status check required by branch protection
 #
 # Design notes
-#   * SonarQube Cloud needs the SONAR_TOKEN secret (Actions secret AND
-#     Dependabot secret). Fork PRs get no secrets, so the SonarQube job fails
-#     for them; the gate fails closed.
+#   * SonarQube Cloud needs the SONAR_TOKEN Actions secret. Fork PRs get no
+#     secrets, so the SonarQube job fails for them; the gate fails closed.
 #   * Automatic Analysis must be DISABLED in SonarQube Cloud (CI-based analysis).
 #   * Reports are uploaded with `if: always()` so they remain available when
 #     the gate fails.
@@ -168,7 +167,7 @@ jobs:
       - name: Check SonarQube Cloud token
         run: |
           if [ -z "$SONAR_TOKEN" ]; then
-            echo "::error::SONAR_TOKEN secret is not available. Add it under Settings > Secrets and variables > Actions (and > Dependabot). Fork PRs never receive secrets."
+            echo "::error::SONAR_TOKEN secret is not available. Add it under Settings > Secrets and variables > Actions. Fork PRs never receive secrets."
             exit 1
           fi
 
