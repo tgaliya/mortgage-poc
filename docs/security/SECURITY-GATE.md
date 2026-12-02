@@ -75,6 +75,7 @@ No coverage, duplication or reliability conditions, because the POC gates securi
 | File | Purpose |
 |---|---|
 | `.github/workflows/security-gate.yml` | The workflow (3 jobs) |
+| `.github/scripts/trivy-html-report.mjs` | Builds the HTML vulnerability report (by severity, with fix guidance) from the Trivy JSON |
 | `.github/scripts/sonar-report.sh` | Exports SonarQube Cloud results for the PR or branch to JSON plus the job summary |
 | `sonar-project.properties` | SonarQube Cloud organization, project key and analysis scope (`src/`, specs as tests) |
 | `.trivyignore` | Approved, time-boxed vulnerability exceptions |
@@ -135,13 +136,29 @@ Every workflow run, **including failed ones**, has:
      visible in every run instead of disappearing from the reports.
    - SonarQube: gate status, each condition's actual value and threshold, plus security findings
      with file and line.
-2. **Artifacts**, kept for 30 days:
+2. **HTML vulnerability report** (separate artifact, single `.html` file, kept for 30 days). This is the
+   report for developers and QA. It is linked at the top of the Trivy job summary.
+   - **Name:** `trivy-vulnerability-report_<repo>_<context>_<short-sha>_<yyyymmdd>-run<n>.html`, where
+     the context is `pr-<number>`, `<branch>` (push), `nightly-<branch>` or `manual-<branch>`.
+     Example: `trivy-vulnerability-report_mortgage-poc_pr-41_abcdef1_20261202-run57.html`.
+   - **Contents:**
+     - Gate verdict (passed or blocked).
+     - Count cards for Critical, High, Medium, Low and accepted risk.
+     - One section per severity.
+     - Each finding shows the package, installed version, fixed version (the same-major fix is
+       highlighted), direct or transitive, and status (blocks merge, not blocking, or accepted risk).
+     - Expandable **How to fix** guidance per finding, the **dependency path** from
+       `package-lock.json` (for example `@angular/cli › pacote › tar`), description, CWE and references.
+     - Search box and severity filters. No external assets, so it works offline.
+   - **Generator:** `.github/scripts/trivy-html-report.mjs` (Node.js, no dependencies), built from the
+     Trivy JSON report. Accepted-risk findings come from `.trivyignore`.
+3. **Other artifacts**, kept for 30 days:
    - `trivy-reports`: `trivy-report.json` (suppressed findings under `ExperimentalModifiedFindings`),
      `trivy-report.txt` (includes a "Suppressed Vulnerabilities" table), `trivy.sarif` (open findings only)
    - `sonarqube-reports`: `quality-gate.json`, `security-issues.json`, `all-issues.json`,
      `security-hotspots.json`, `measures.json`
-3. **Security tab → Code scanning.** Trivy findings as alerts, filterable by severity and package.
-4. **SonarQube Cloud.** The dashboard for the PR or branch (the link is in the job summary), plus
+4. **Security tab → Code scanning.** Trivy findings as alerts, filterable by severity and package.
+5. **SonarQube Cloud.** The dashboard for the PR or branch (the link is in the job summary), plus
    the SonarQube Cloud comment on the PR. History and triage are kept there.
 
 ---
