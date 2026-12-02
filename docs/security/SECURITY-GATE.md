@@ -1,7 +1,7 @@
 # Security Quality Gate — mortgage-poc POC
 
 Automated vulnerability and code-security gate for the `mortgage-poc` Angular 18 / TypeScript
-application, built on **SonarQube Cloud**, **Trivy** and **GitHub Dependabot** and
+application, built on **SonarQube Cloud** and **Trivy**, and
 enforced through **GitHub Actions** plus a **branch ruleset** on `main`.
 
 | | |
@@ -10,7 +10,7 @@ enforced through **GitHub Actions** plus a **branch ruleset** on `main`.
 | Required status check | `Security Gate` |
 | Exceptions | [`.trivyignore`](../../.trivyignore) (code-owner approval required) |
 | Code owner / security approver | `@kashyapprajapat` ([`CODEOWNERS`](../../.github/CODEOWNERS)) |
-| Dependabot | [`.github/dependabot.yml`](../../.github/dependabot.yml) + repo security settings |
+| Dependabot | Evaluated, **not adopted** (see section 6); removed on 2026-12-02 |
 
 ---
 
@@ -49,7 +49,7 @@ published CVEs), and manual `workflow_dispatch`.
 | **Aggregate `Security Gate` job with `if: always()`** | If a required job is *skipped* because a dependency failed, GitHub treats it as passing. The aggregate job always runs and fails explicitly. |
 | **Fail closed** | Any scanner error (DB download failure, SonarQube not starting, scanner crash) fails the job, and therefore the gate. |
 | **Dev dependencies included** (`TRIVY_INCLUDE_DEV_DEPS`) | Build tooling runs in CI and on developer machines; it is part of the supply chain. |
-| **All actions pinned to full commit SHAs** | Protects against tag hijacking of third-party actions. Dependabot (`github-actions` ecosystem) keeps the SHAs current. |
+| **All actions pinned to full commit SHAs** | Protects against tag hijacking of third-party actions. SHAs are updated manually during the quarterly tool review. |
 | **Exceptions via `.trivyignore` with `exp:` dates** | Exceptions are versioned, reviewed via CODEOWNERS, and expire automatically. |
 
 ### SonarQube quality gate conditions
@@ -79,7 +79,6 @@ No coverage, duplication or reliability conditions, because the POC gates securi
 | `sonar-project.properties` | SonarQube Cloud organization, project key and analysis scope (`src/`, specs as tests) |
 | `.trivyignore` | Approved, time-boxed vulnerability exceptions |
 | `.github/CODEOWNERS` | `@kashyapprajapat` must approve exceptions, gate config and dependency changes |
-| `.github/dependabot.yml` | Weekly npm and GitHub Actions version updates (grouped) |
 
 ### SonarQube Cloud settings (applied manually)
 
@@ -89,17 +88,15 @@ No coverage, duplication or reliability conditions, because the POC gates securi
 - Administration → New Code: **Previous version**.
 - Quality Gate: **Security Gate** (see above), assigned to the project.
 - Token: a personal access token (My Account → Access tokens, 90-day expiry), stored as
-  `SONAR_TOKEN` in both **Actions secrets** and **Dependabot secrets**. Renew it before it expires,
+  `SONAR_TOKEN` in **Actions secrets**. Renew it before it expires,
   or every run fails. For rollout, use a **Scoped Organization Token**, which is not tied to a person.
 
 ### GitHub repository settings (applied manually)
 
 **Settings → Advanced Security**
 - Dependency graph: On
-- Dependabot alerts: On
-- Dependabot security updates: On
-- Grouped security updates: On (recommended)
-- Malware alerts: On (recommended)
+- Dependabot alerts, security updates, grouped security updates, malware alerts: **Off**
+  (Dependabot not adopted; Trivy and SonarQube Cloud are the only security checks)
 - Secret Protection: On
 - Push protection: On
 - Code scanning check failure threshold: *High or higher*
@@ -140,8 +137,7 @@ Every workflow run, **including failed ones**, has:
    - `sonarqube-reports`: `quality-gate.json`, `security-issues.json`, `all-issues.json`,
      `security-hotspots.json`, `measures.json`
 3. **Security tab → Code scanning.** Trivy findings as alerts, filterable by severity and package.
-4. **Security tab → Dependabot.** Alerts for vulnerable dependencies on `main`.
-5. **SonarQube Cloud.** The dashboard for the PR or branch (the link is in the job summary), plus
+4. **SonarQube Cloud.** The dashboard for the PR or branch (the link is in the job summary), plus
    the SonarQube Cloud comment on the PR. History and triage are kept there.
 
 ---
@@ -214,23 +210,34 @@ Repeat scenarios 1 and 6 below on SonarQube Cloud.
 | 10 | Expired exception | Exception with `exp:` in the past | Fails again | |
 | 11 | Direct push to `main` | `git push origin main` | Rejected by ruleset | |
 | 12 | Merge with failing check | PR from scenario 2 | Merge button disabled; no bypass option | |
-| 13 | Dependabot remediation | After scenario 9 is merged: wait for the alert and the auto-PR | Dependabot PR passes the gate; remove the exception | |
+| 13 | Dependency remediation | Fix a vulnerable package (`npm audit fix` without `--force`, as in PR #32) and remove its IDs from `.trivyignore` | Gate passes; exception list shrinks | ✅ PR #32: 20 IDs removed |
 | 14 | Reports on failure | Any failing run above | Artifacts and job summary present | |
 | 15 | Newly published CVE (real event) | No code change: the push run on `main` after merging PR #8 (2026-12-02) | Trivy failed on 8 HIGH `tar@6.2.1` CVEs published 2026-12-01, after the baseline was taken. Handled through exception EXC-002 (PR #16, approved by the code owner) | ✅ The gate caught new CVEs without any code change |
 
 ---
 
-## 6. Dependabot evaluation (2026-12-02)
+## 6. Dependabot evaluation (2026-12-02): not adopted
 
-Dependabot alerts, security updates and version updates were enabled. Every Dependabot PR runs the
-Security Gate and needs code-owner approval, like any other PR.
+**Decision:** Dependabot was evaluated and **removed** from the POC. Trivy (dependencies) and
+SonarQube Cloud (code) are the only security checks. Dependency fixes are applied deliberately in
+normal PRs (for example `npm audit fix` without `--force`, as in PR #32), and every PR goes through
+the Security Gate.
+
+**Why:** on an application whose framework (Angular 18) is behind, most Dependabot PRs could not be
+merged: they forced major upgrades that break the build, needed constant closing and ignoring, and
+one PR per package does not scale with "require branches to be up to date". The useful patch fixes
+were applied faster in one reviewed lockfile update.
+
+During the evaluation, Dependabot alerts, security updates and version updates were enabled. Every
+Dependabot PR ran the Security Gate and needed code-owner approval, like any other PR.
 
 | Outcome | PRs | Notes |
 |---|---|---|
 | **Passed the gate; merged** | #9 karma-jasmine-html-reporter, #11 tslib, #14 @supabase/supabase-js | Patch and minor version updates, each approved by the code owner |
 | **Security patch fixes for baseline CVEs** | #17–#21, #23–#28 (follow-redirects, node-forge, shell-quote, ip-address, cross-spawn, qs, source-map-js, launch-editor, proxy-addr, fast-uri, brace-expansion) | All passed the gate. They were closed to switch to grouped updates; Dependabot then treated those versions as skipped. The same fixes were applied in one remediation PR (see below) |
+| **Blocked: grouped security PR forces tooling majors** | #33, #34 `security-fixes` group | Besides the patch fixes, forced majors of Angular 18 build tooling (`@babel/core` 8, `vite` 8, `webpack-dev-server` 6, `piscina` 5, …); the build fails. Exclude patterns do not prevent this for transitive packages |
 | **Blocked: incompatible with Angular 18** | #10 zone.js 0.16, #12 typescript 7, #13 @types/jasmine 7, #15 jasmine-core 7 | `npm ci` fails on peer-dependency conflicts, so the SonarQube job fails and the gate blocks the PR. Closed with `@dependabot ignore this major/minor version` |
-| **Blocked: Angular major upgrade** | #7 grouped security update (`@angular-devkit/build-angular` 18 → 22), #22 `@angular/router` 18 → 20 | Partial jumps of several Angular majors; the build fails. Belongs to the Angular upgrade story; the CVEs stay covered by EXC-001 until 2027-01-31 |
+| **Blocked: Angular major upgrade** | #7 grouped security update (`@angular-devkit/build-angular` 18 → 22), #22 / #31 `@angular/router` 18 → 20 / 21, #35 `@angular/core` 18 → 20, #36 all `@angular/*` to a mix of 20.x and 22.x | Partial jumps of several Angular majors; the build fails. Belongs to the Angular upgrade story; the CVEs stay covered by EXC-001 until 2027-01-31 |
 
 **Findings**
 - **Dependabot reliably finds and proposes fixes** for vulnerable direct and transitive packages,
@@ -269,11 +276,11 @@ Result: **20 vulnerability IDs (3 CRITICAL) were removed from `.trivyignore`**, 
 62 to 42 IDs. The remaining IDs need the Angular major upgrade.
 
 **Recommendations**
-- Use Dependabot for patch and minor updates and for security fixes within the same major version.
-  Group security updates, and exclude framework packages from the group.
+- Do not enable Dependabot on repositories whose framework is behind its supported major version:
+  it produces mostly unmergeable PRs. Remediate with reviewed lockfile updates instead.
+- Reconsider Dependabot (version updates for patch/minor, grouped) for repositories on a current
+  framework version, after the gate is in place.
 - Plan framework major upgrades (Angular) as separate work, tracked with time-boxed exceptions.
-- Add ignore rules for versions that cannot work with the current framework, so they are not
-  proposed every week.
 
 ---
 
@@ -282,12 +289,12 @@ Result: **20 vulnerability IDs (3 CRITICAL) were removed from `.trivyignore`**, 
 | # | Finding / limitation | Impact | Mitigation / recommendation |
 |---|---|---|---|
 | 1 | **Large pre-existing vulnerability baseline** (69 HIGH/CRITICAL, Angular 18 is out of support) | Gate could not be enforced on day one without exceptions | EXC-001, time-boxed; Angular upgrade story |
-| 2 | **SonarQube Cloud needs the `SONAR_TOKEN` secret** | Fork PRs get no secrets, so their SonarQube job fails; Dependabot PRs need the secret added as a Dependabot secret | Fork PRs: maintainers re-create the PR from a branch. For rollout of private repos: SonarQube Cloud paid plan, or self-hosted Developer Edition. |
+| 2 | **SonarQube Cloud needs the `SONAR_TOKEN` secret** | Fork PRs get no secrets, so their SonarQube job fails | Fork PRs: maintainers re-create the PR from a branch. For rollout of private repos: SonarQube Cloud paid plan, or self-hosted Developer Edition. |
 | 3 | **Code leaves GitHub**: source is analysed on SonarSource's servers | Acceptable for this public repo; needs a data-handling review for private repos | Self-hosted SonarQube (Developer Edition or higher, for PR analysis) for private or regulated code |
 | 4 | **Reliability is not gated** (142 bugs, 144 code smells reported) | Only security is enforced, per scope | Review and add reliability conditions later |
-| 5 | **Trivy finds only known, published CVEs** in the lockfile | Zero-days and malicious packages are not covered | Dependabot malware alerts; nightly re-scan |
+| 5 | **Trivy finds only known, published CVEs** in the lockfile | Zero-days and malicious packages are not covered | Nightly re-scan; consider a malware-aware package scanner for rollout |
 | 6 | **Lockfile must be committed and in sync** | Scans reflect `package-lock.json`, not `node_modules` | Keep `npm ci` in CI (it fails on drift) |
-| 7 | **Dependabot auto-triage preset** dismisses low-impact dev-dependency alerts | Dependabot shows fewer alerts than Trivy | Expected; Trivy is the enforcing control |
+| 7 | **No automatic dependency-update PRs** (Dependabot not adopted) | Fixes depend on someone acting on the nightly Trivy result | Nightly run fails `main` when new CVEs appear; the team remediates or adds a time-boxed exception |
 | 8 | **SARIF upload skipped on fork PRs** (read-only token) | No Security-tab alerts for fork PRs | The gate itself still enforces |
 | 9 | **Supabase anon key in `src/environments/*.ts`** | Not flagged by SonarQube or secret scanning (public by design) | Make sure Row Level Security is enabled on all tables |
 | 10 | **Code owner approval needs a second person** | A solo maintainer cannot approve their own PR | `@kashyapprajapat` is the designated approver |
@@ -309,8 +316,8 @@ Result: **20 vulnerability IDs (3 CRITICAL) were removed from `.trivyignore`**, 
    "Security Gate" quality gate across all projects.
 5. **Standardize exceptions.** Same `.trivyignore` format, a maximum expiry of 90 days, a security-team
    CODEOWNER, and a monthly report of active exceptions.
-6. **Org-wide defaults.** Enable Dependabot alerts, security updates, secret scanning and push
-   protection by default (organization security configuration).
+6. **Org-wide defaults.** Enable secret scanning and push protection by default (organization
+   security configuration).
 7. **Harden Actions.** Allow only listed actions; enable "Require actions to be pinned to a full-length
    commit SHA" once all workflows are pinned.
-8. **Keep tools current.** Dependabot updates the action SHAs; check Trivy and SonarQube image versions quarterly.
+8. **Keep tools current.** Review the pinned action SHAs and the Trivy version quarterly (no Dependabot).
