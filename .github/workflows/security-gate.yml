@@ -49,8 +49,8 @@ jobs:
     env:
       TRIVY_INCLUDE_DEV_DEPS: 'true'  # build tooling is part of the supply chain
       TRIVY_SKIP_VERSION_CHECK: 'true'
-      # Uncomment if ghcr.io rate-limits the vulnerability DB download:
-      # TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db
+      # QA-04 (DO NOT MERGE): invalid vulnerability DB location to simulate a scanner failure
+      TRIVY_DB_REPOSITORY: invalid.example.com/qa/trivy-db-does-not-exist
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,6 +64,7 @@ jobs:
           TRIVY_SHOW_SUPPRESSED: 'true'   # approved exceptions listed under ExperimentalModifiedFindings
         with:
           version: ${{ env.TRIVY_VERSION }}
+          cache: "false"          # QA-04: force a fresh DB download (no cached DB)
           scan-type: fs
           scan-ref: .
           scanners: vuln
@@ -80,6 +81,7 @@ jobs:
           TRIVY_SHOW_SUPPRESSED: 'true'   # adds a "Suppressed Vulnerabilities" table
         with:
           skip-setup-trivy: true
+          cache: "false"          # QA-04
           scan-type: fs
           scan-ref: .
           scanners: vuln
@@ -94,6 +96,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           skip-setup-trivy: true
+          cache: "false"          # QA-04
           scan-type: fs
           scan-ref: .
           scanners: vuln
@@ -210,6 +213,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           skip-setup-trivy: true
+          cache: "false"          # QA-04
           scan-type: fs
           scan-ref: .
           scanners: vuln
