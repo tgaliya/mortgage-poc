@@ -1,0 +1,41 @@
+# Dependabot configuration for mortgage-poc
+#   * Security updates: enabled in repo settings (Advanced Security); Dependabot
+#     opens PRs for vulnerable packages automatically. Those PRs run the
+#     Security Gate like any other PR.
+#   * Version updates: configured below to keep dependencies current.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    labels: [dependencies, security]
+    commit-message:
+      prefix: deps
+      prefix-development: deps-dev
+    groups:
+      angular:
+        patterns: ['@angular/*', '@angular-devkit/*']
+        update-types: [minor, patch]
+      dev-tooling:
+        dependency-type: development
+        exclude-patterns: ['@angular/*', '@angular-devkit/*']
+        update-types: [minor, patch]
+    ignore:
+      # Angular majors need `ng update` migrations; done as a planned upgrade.
+      - dependency-name: '@angular/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@angular-devkit/*'
+        update-types: ['version-update:semver-major']
+
+  # Keeps the SHA-pinned GitHub Actions in the workflow up to date
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    labels: [dependencies, ci-cd]
+    commit-message:
+      prefix: ci
