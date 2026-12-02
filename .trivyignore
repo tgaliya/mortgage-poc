@@ -9,6 +9,8 @@
 #      After the expiry date Trivy enforces the finding again automatically.
 #   2. Every block MUST state: exception ID, ticket, approver, reason.
 #   3. Remove the entry as soon as the dependency is remediated.
+#   4. The comment above each ID lists the affected package@version and the
+#      fixed version (regenerated from a Trivy scan on 2026-12-02).
 #
 # -----------------------------------------------------------------------------
 # EXC-001 | BASELINE (pre-existing findings when the gate was introduced)
@@ -24,89 +26,89 @@
 # remediated: 2026-12-02, 20 IDs removed after the transitive-dependency
 #              lockfile update (npm audit fix, no major upgrades).
 # -----------------------------------------------------------------------------
-# HIGH     @angular/common@18.2.14
+# HIGH     @angular/common@18.2.14 | fixed in: 21.0.1, 20.3.14, 19.2.16
 CVE-2025-66035 exp:2027-01-31
-# HIGH     @angular/compiler@18.2.14
+# HIGH     @angular/compiler@18.2.14 | fixed in: 21.0.2, 20.3.15, 19.2.17
 CVE-2025-66412 exp:2027-01-31
-# HIGH     @angular/router@18.2.14
+# HIGH     @angular/router@18.2.14 | fixed in: 22.2.0, 21.2.24, 20.3.32
 CVE-2026-101896 exp:2027-01-31
-# CRITICAL piscina@4.6.1
+# CRITICAL piscina@4.6.1 | fixed in: 5.3.2, 4.9.4, 6.0.0-rc.5
 CVE-2026-102992 exp:2027-01-31
-# HIGH     @angular/router@18.2.14
+# HIGH     @angular/router@18.2.14 | fixed in: 22.2.1, 21.2.25, 20.3.33
 CVE-2026-111752 exp:2027-01-31
-# HIGH     launch-editor@2.14.1, vite@5.4.21
+# HIGH     vite@5.4.21 | fixed in: 8.3.3, 8.2.4, 8.1.6, 7.3.7, 6.4.4
 CVE-2026-112942 exp:2027-01-31
-# HIGH     websocket-driver@0.7.5
+# HIGH     websocket-driver@0.7.5 | fixed in: 0.8.1
 CVE-2026-140001 exp:2027-01-31
-# HIGH     websocket-driver@0.7.5
+# HIGH     websocket-driver@0.7.5 | fixed in: 0.8.1
 CVE-2026-140002 exp:2027-01-31
-# HIGH     websocket-driver@0.7.5
+# HIGH     websocket-driver@0.7.5 | fixed in: 0.8.0
 CVE-2026-140003 exp:2027-01-31
-# CRITICAL websocket-driver@0.7.5
+# CRITICAL websocket-driver@0.7.5 | fixed in: 0.8.0
 CVE-2026-140004 exp:2027-01-31
-# HIGH     websocket-driver@0.7.5
+# HIGH     websocket-driver@0.7.5 | fixed in: 0.8.0
 CVE-2026-140005 exp:2027-01-31
-# HIGH     http-proxy-middleware@2.0.10, http-proxy-middleware@3.0.5
+# HIGH     http-proxy-middleware@3.0.5 | fixed in: 2.0.12, 3.0.11, 4.2.2
 CVE-2026-140102 exp:2027-01-31
-# HIGH     @angular/compiler@18.2.14, @angular/core@18.2.14
+# HIGH     @angular/compiler@18.2.14, @angular/core@18.2.14 | fixed in: 21.1.0-rc.0, 21.0.7, 20.3.16, 19.2.18
 CVE-2026-22610 exp:2027-01-31
-# HIGH     tar@6.2.1
+# HIGH     tar@6.2.1 | fixed in: 7.5.3
 CVE-2026-23745 exp:2027-01-31
-# HIGH     tar@6.2.1
+# HIGH     tar@6.2.1 | fixed in: 7.5.4
 CVE-2026-23950 exp:2027-01-31
-# HIGH     tar@6.2.1
+# HIGH     tar@6.2.1 | fixed in: 7.5.7
 CVE-2026-24842 exp:2027-01-31
-# HIGH     tar@6.2.1
+# HIGH     tar@6.2.1 | fixed in: 7.5.8
 CVE-2026-26960 exp:2027-01-31
-# HIGH     rollup@4.22.4
+# HIGH     rollup@4.22.4 | fixed in: 2.80.0, 3.30.0, 4.59.0
 CVE-2026-27606 exp:2027-01-31
-# HIGH     @angular/core@18.2.14
+# HIGH     @angular/core@18.2.14 | fixed in: 21.2.0, 21.1.6, 20.3.17, 19.2.19
 CVE-2026-27970 exp:2027-01-31
-# HIGH     tar@6.2.1
+# HIGH     tar@6.2.1 | fixed in: 7.5.10
 CVE-2026-29786 exp:2027-01-31
-# HIGH     tar@6.2.1
+# HIGH     tar@6.2.1 | fixed in: 7.5.11
 CVE-2026-31802 exp:2027-01-31
-# HIGH     @angular/compiler@18.2.14, @angular/core@18.2.14
+# HIGH     @angular/compiler@18.2.14, @angular/core@18.2.14 | fixed in: 22.0.0-next.3, 21.2.4, 20.3.18, 19.2.20
 CVE-2026-32635 exp:2027-01-31
-# HIGH     picomatch@4.0.2
+# HIGH     picomatch@4.0.2 | fixed in: 4.0.4, 3.0.2, 2.3.2
 CVE-2026-33671 exp:2027-01-31
-# HIGH     tmp@0.0.33
+# HIGH     tmp@0.0.33 | fixed in: 0.2.6
 CVE-2026-44705 exp:2027-01-31
-# HIGH     postcss@8.4.41
+# HIGH     postcss@8.4.41 | fixed in: 8.5.12
 CVE-2026-45623 exp:2027-01-31
-# HIGH     sigstore@2.3.1
+# HIGH     sigstore@2.3.1 | fixed in: 4.1.1
 CVE-2026-48815 exp:2027-01-31
-# HIGH     @angular/common@18.2.14
+# HIGH     @angular/common@18.2.14 | fixed in: 22.0.0-rc.2, 20.3.22, 19.2.23, 21.2.15
 CVE-2026-50170 exp:2027-01-31
-# HIGH     @angular/common@18.2.14
+# HIGH     @angular/common@18.2.14 | fixed in: 22.0.0-rc.2, 20.3.22, 19.2.23, 21.2.15
 CVE-2026-50171 exp:2027-01-31
-# HIGH     @angular/common@18.2.14
+# HIGH     @angular/common@18.2.14 | fixed in: 22.0.1, 21.2.17, 20.3.25
 CVE-2026-54266 exp:2027-01-31
-# HIGH     @angular/core@18.2.14
+# HIGH     @angular/core@18.2.14 | fixed in: 22.0.1, 21.2.17, 20.3.25
 CVE-2026-54267 exp:2027-01-31
-# HIGH     @angular/common@18.2.14
+# HIGH     @angular/common@18.2.14 | fixed in: 22.0.1, 21.2.17, 20.3.25
 CVE-2026-54268 exp:2027-01-31
-# HIGH     piscina@4.6.1
+# HIGH     piscina@4.6.1 | fixed in: 5.2.0, 4.9.3, 6.0.0-rc.2
 CVE-2026-55388 exp:2027-01-31
-# HIGH     http-proxy-middleware@3.0.5
+# HIGH     http-proxy-middleware@3.0.5 | fixed in: 3.0.7, 4.1.1
 CVE-2026-55603 exp:2027-01-31
-# CRITICAL tar@6.2.1
+# CRITICAL tar@6.2.1 | fixed in: 7.5.19
 CVE-2026-59873 exp:2027-01-31
-# HIGH     tar@6.2.1
+# HIGH     tar@6.2.1 | fixed in: 7.5.18
 CVE-2026-59874 exp:2027-01-31
-# HIGH     @angular/common@18.2.14
+# HIGH     @angular/common@18.2.14 | fixed in: 22.0.2, 21.2.19, 20.3.27
 CVE-2026-68945 exp:2027-01-31
-# HIGH     @angular/compiler@18.2.14, @angular/core@18.2.14
+# HIGH     @angular/compiler@18.2.14, @angular/core@18.2.14 | fixed in: 22.0.1, 21.2.19, 20.3.27
 CVE-2026-69151 exp:2027-01-31
-# HIGH     tar@6.2.1
+# HIGH     tar@6.2.1 | fixed in: 7.5.21
 CVE-2026-73566 exp:2027-01-31
-# HIGH     postcss@8.4.41
+# HIGH     postcss@8.4.41 | fixed in: 8.5.18
 CVE-2026-73646 exp:2027-01-31
-# HIGH     webpack-dev-middleware@7.4.2
+# HIGH     webpack-dev-middleware@7.4.2 | fixed in: 8.3.0, 7.4.6
 CVE-2026-76844 exp:2027-01-31
-# HIGH     pacote@18.0.6
+# HIGH     pacote@18.0.6 | fixed in: 21.5.1
 CVE-2026-9496 exp:2027-01-31
-# HIGH     serialize-javascript@6.0.2
+# HIGH     serialize-javascript@6.0.2 | fixed in: 7.0.3
 GHSA-5c6j-r48x-rmvq exp:2027-01-31
 # -----------------------------------------------------------------------------
 # EXC-002 | NEW FINDINGS caught by the gate on main (push run after PR #8)
@@ -119,12 +121,19 @@ GHSA-5c6j-r48x-rmvq exp:2027-01-31
 #              those packages, so it ships with the planned Angular upgrade.
 # expires:     2027-01-31 (aligned with EXC-001)
 # -----------------------------------------------------------------------------
-# HIGH     tar@6.2.1
+# HIGH     tar@6.2.1 | fixed in: 8.0.0
 CVE-2026-140234 exp:2027-01-31
+# HIGH     tar@6.2.1 | fixed in: 8.0.0
 CVE-2026-140236 exp:2027-01-31
+# HIGH     tar@6.2.1 | fixed in: 8.0.0
 CVE-2026-140238 exp:2027-01-31
+# HIGH     tar@6.2.1 | fixed in: 8.0.0
 CVE-2026-140239 exp:2027-01-31
+# HIGH     tar@6.2.1 | fixed in: 8.0.2
 CVE-2026-140240 exp:2027-01-31
+# HIGH     tar@6.2.1 | fixed in: 8.0.0
 CVE-2026-140244 exp:2027-01-31
+# HIGH     tar@6.2.1 | fixed in: 8.0.0
 CVE-2026-140246 exp:2027-01-31
+# HIGH     tar@6.2.1 | fixed in: 8.0.0
 CVE-2026-140247 exp:2027-01-31
