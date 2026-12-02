@@ -137,3 +137,15 @@ CVE-2026-140244 exp:2027-01-31
 CVE-2026-140246 exp:2027-01-31
 # HIGH     tar@6.2.1 | fixed in: 8.0.0
 CVE-2026-140247 exp:2027-01-31
+# -----------------------------------------------------------------------------
+# EXC-QA-001 | QA TEST EXCEPTION (valid until 2027-01-31) - DO NOT MERGE
+# ticket:      security gate QA scenario
+# approved-by: @kashyapprajapat (code-owner review on the pull request)
+# reason:      Demonstrates the security exception process for a vulnerable
+#              direct dependency (lodash@4.17.20).
+# expires:     2027-01-31
+# -----------------------------------------------------------------------------
+# HIGH     lodash@4.17.20 | fixed in: 4.17.21
+CVE-2021-23337 exp:2027-01-31
+# HIGH     lodash@4.17.20 | fixed in: 4.18.0
+CVE-2026-4800 exp:2027-01-31
