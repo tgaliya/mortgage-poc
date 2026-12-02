@@ -57,7 +57,7 @@ const ignorePath = args.ignore ?? '.trivyignore';
 if (fs.existsSync(ignorePath)) {
   let block = '-';
   for (const line of fs.readFileSync(ignorePath, 'utf8').split(/\r?\n/)) {
-    const b = line.match(/^# (EXC-\d+)/);
+    const b = line.match(/^# (EXC-[A-Za-z0-9-]+)/);
     if (b) block = b[1];
     const e = line.match(/^([A-Za-z0-9-]+)(?:\s+exp:(\d{4}-\d{2}-\d{2}))?\s*$/);
     if (e && !line.startsWith('#')) exceptions.set(e[1], { id: block, expires: e[2] ?? null });

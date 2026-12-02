@@ -170,7 +170,7 @@ jobs:
                trivy-reports/trivy-report.json | sort -u
             echo
             # Accepted risk: findings suppressed by approved exceptions, with exception ID and expiry
-            exceptions=$(awk '/^# EXC-[0-9]+/ {exc=$2} /^[A-Za-z0-9-]+ exp:/ {split($2,d,":"); printf "%s\t%s\t%s\n", $1, exc, d[2]}' .trivyignore \
+            exceptions=$(awk '/^# EXC-[A-Za-z0-9-]+/ {exc=$2} /^[A-Za-z0-9-]+ exp:/ {split($2,d,":"); printf "%s\t%s\t%s\n", $1, exc, d[2]}' .trivyignore \
               | jq -R -s 'split("\n") | map(select(length>0) | split("\t") | {(.[0]): {exc: .[1], exp: .[2]}}) | add // {}')
             echo "### Accepted risk: findings suppressed by approved exceptions"
             jq -r '[.Results[]?.ExperimentalModifiedFindings[]? | select(.Type=="vulnerability") | .Finding.Severity]
@@ -228,17 +228,19 @@ jobs:
       SONAR_HOST_URL: https://sonarcloud.io
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
+      # Checkout first: the always-run export step below needs the repository
+      # scripts even when the token check fails.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
       - name: Check SonarQube Cloud token
         run: |
           if [ -z "$SONAR_TOKEN" ]; then
             echo "::error::SONAR_TOKEN secret is not available. Add it under Settings > Secrets and variables > Actions. Fork PRs never receive secrets."
             exit 1
           fi
-
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
